@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bomberman - Representação do Mundo</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header>
+        <h1>Bomberman — Representação do Mundo</h1>
+        <p>W A S D / setas: mover · Espaço: bomba · I: IA joga · G: depuração · R: reiniciar</p>
+    </header>
+    <main>
+        <div id="game-container">
+            <canvas id="gameCanvas" width="800" height="600"></canvas>
+        </div>
+        <div id="controls">
+            <button id="btnBot">IA joga (I)</button>
+            <button id="btnDebug">Depuração (G)</button>
+            <button id="btnSpeed">Velocidade: 1x</button>
+            <button id="btnRestart">Reiniciar (R)</button>
+        </div>
+        <div id="legend">
+            Monstros: <b style="color:#66bb6a">gosma</b> (patrulha), <b style="color:#e53935">caçador</b> (A* + foge de bombas),
+            <b style="color:#ab47bc">fantasma</b> (A*, atravessa blocos). NPCs azuis dão presentes se você os encontrar — não os exploda!<br>
+            Itens: coração (+vida) e chama (+alcance das bombas). Elimine todos os monstros para vencer.
+        </div>
+    </main>
+    <script src="js/main.js"></script>
+</body>
+</html>
