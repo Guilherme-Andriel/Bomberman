@@ -1,6 +1,6 @@
 # Bomberman — Representação do Mundo (nota técnica)
 
-## Mundo (herdado do projeto original)
+## Mundo 
 - Mundo 2400x1800 px = grade de 60x45 tiles (40 px), dividida em **3x3 = 9 áreas** de 800x600.
 - Câmera 800x600 acompanha o jogador. Áreas ativas: a atual + vizinhas a < 120 px da borda (máx. 4).
 - Monstros/NPCs em áreas inativas **não são atualizados**; ao cruzar a divisa trocam de área.
