@@ -1,7 +1,7 @@
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
-const T = 40, COLS = 60, ROWS = 45, AW = 20, AH = 15, N = COLS * ROWS; 
+const T = 40, COLS = 60, ROWS = 45, AW = 20, AH = 15, N = COLS * ROWS;
 const CONFIG = {
     ACTIVATION_THRESHOLD: 120,
     PLAYER_SPEED: 170, MAX_HP: 100, MAX_BOMBS: 2, START_POWER: 2, MAX_POWER: 8,
@@ -21,6 +21,8 @@ let miniDirty = true;
 const keys = {};
 const bot = { on: false, state: "-", path: [], move: null, timer: 0, lastTile: -1, stuck: 0, atk: { key: "", t: -99 }, lastKill: 0, pick: null };
 const ui = { debug: false, speed: 1 };
+const touch = { ix: 0, iy: 0 };
+const isTouch = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
 
 const idx = (x, y) => y * COLS + x;
 const inB = (x, y) => x >= 0 && y >= 0 && x < COLS && y < ROWS;
@@ -121,6 +123,7 @@ function heapPop(a) {
     }
     return top;
 }
+
 function astar(sx, sy, gx, gy, cost, maxExp = 3000) {
     const g = new Float32Array(N).fill(Infinity), par = new Int32Array(N).fill(-1), closed = new Uint8Array(N), open = [];
     const s = idx(sx, sy), goal = idx(gx, gy), h = (x, y) => Math.abs(x - gx) + Math.abs(y - gy);
@@ -145,6 +148,7 @@ function astar(sx, sy, gx, gy, cost, maxExp = 3000) {
     }
     return null;
 }
+
 function blast(x, y, p) {
     const cells = [idx(x, y)];
     for (const [dx, dy] of DIRS) for (let k = 1; k <= p; k++) {
@@ -155,6 +159,7 @@ function blast(x, y, p) {
     }
     return cells;
 }
+
 function computeDanger(extra) {
     const d = new Float32Array(N).fill(Infinity);
     const bs = bombs.map((b) => ({ x: b.x, y: b.y, p: b.power, t: b.timer }));
@@ -170,6 +175,7 @@ function computeDanger(extra) {
     for (let i = 0; i < N; i++) if (flame[i] > 0) d[i] = 0;
     return d;
 }
+
 function escapePath(x, y, extra, avoid) {
     const d = computeDanger(extra), tt = (T / CONFIG.PLAYER_SPEED) * 1.15;
     const occ = new Set();
@@ -239,6 +245,7 @@ function monsterBrain(m) {
     }
     m.state = "PATRULHA"; wander(m, d.ghost);
 }
+
 function npcBrain(n) {
     if (danger[idx(n.tx, n.ty)] < 3 && fleeBomb(n, false)) { n.state = "FUGA"; return; }
     let near = null, nd = 4;
@@ -268,6 +275,7 @@ function solidAt(x, y) {
 function tryMove(dx, dy) {
     const p = player;
     if (!solidAt(p.x + dx, p.y + dy)) { p.x += dx; p.y += dy; return; }
+
     if (dx) { const off = (Math.floor(p.y / T) + 0.5) * T - p.y, s = Math.sign(off) * Math.min(Math.abs(off), Math.abs(dx)); if (Math.abs(off) > 0.01 && Math.abs(off) <= 14 && !solidAt(p.x, p.y + s)) p.y += s; }
     if (dy) { const off = (Math.floor(p.x / T) + 0.5) * T - p.x, s = Math.sign(off) * Math.min(Math.abs(off), Math.abs(dy)); if (Math.abs(off) > 0.01 && Math.abs(off) <= 14 && !solidAt(p.x + s, p.y)) p.x += s; }
 }
@@ -286,8 +294,8 @@ function updatePlayer(dt) {
     const p = player; p.invuln = Math.max(0, p.invuln - dt);
     let ix = p.input.ix, iy = p.input.iy;
     if (!bot.on) {
-        ix = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
-        iy = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
+        ix = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + touch.ix;
+        iy = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0) + touch.iy;
     }
     const len = Math.hypot(ix, iy); if (len > 1) { ix /= len; iy /= len; }
     if (ix) tryMove(ix * CONFIG.PLAYER_SPEED * dt, 0);
@@ -302,7 +310,7 @@ function explode(b) {
     bombs.splice(bombs.indexOf(b), 1); bombMap[idx(b.x, b.y)] = null;
     blast(b.x, b.y, b.power).forEach((c) => {
         flame[c] = CONFIG.FLAME;
-        if (bombMap[c]) bombMap[c].timer = 0; 
+        if (bombMap[c]) bombMap[c].timer = 0;
         if (grid[c] === BLOCK) {
             grid[c] = EMPTY; score += 10; stats.blocks++; miniDirty = true;
             if (hidden.has(c)) { areaOf(c % COLS, (c / COLS) | 0).items.push({ type: hidden.get(c), x: c % COLS, y: (c / COLS) | 0 }); hidden.delete(c); }
@@ -361,12 +369,12 @@ function safeToBomb(x, y) {
 function botThink() {
     const p = player, x = p.tx, y = p.ty, i = idx(x, y);
     bot.move = null; bot.path = [];
-    if (danger[i] < Infinity) { 
+    if (danger[i] < Infinity) {
         bot.state = "ESCAPAR";
         let { r } = escapePath(x, y, null, true);
         if (r.found < 0) r = escapePath(x, y, null, false).r;
         let s = r.found >= 0 ? firstStep(r.par, i, r.found) : null;
-        if (!s) { 
+        if (!s) {
             let bt = danger[i];
             DIRS.forEach(([dx, dy]) => { const nx = x + dx, ny = y + dy; if (inB(nx, ny) && grid[idx(nx, ny)] === EMPTY && !bombMap[idx(nx, ny)] && danger[idx(nx, ny)] > bt) { bt = danger[idx(nx, ny)]; s = [nx, ny]; } });
         }
@@ -379,7 +387,7 @@ function botThink() {
     if (can && bombValue(x, y) >= 25 && !(bot.atk.key === key && gameTime - bot.atk.t < 12 && !(near && near[0] <= 2)) && safeToBomb(x, y)) {
         bot.atk = { key, t: gameTime }; bot.state = "ATACAR"; p.input.bomb = true; return;
     }
-    if (near && near[0] <= (p.hp < 50 ? 5 : 3)) { 
+    if (near && near[0] <= (p.hp < 50 ? 5 : 3)) {
         const close = mons.filter((m) => Math.abs(m.tx - x) + Math.abs(m.ty - y) <= 8);
         const md = (cx, cy) => Math.min(...close.map((m) => Math.abs(m.tx - cx) + Math.abs(m.ty - cy)));
         const rr = bfs(x, y, (nx, ny) => grid[idx(nx, ny)] === EMPTY && !bombMap[idx(nx, ny)] && danger[idx(nx, ny)] === Infinity && md(nx, ny) >= 1, 8);
@@ -392,6 +400,7 @@ function botThink() {
         const s = bestC !== null ? firstStep(rr.par, i, bestC) : null;
         if (s) { bot.state = "DESVIAR"; bot.move = s; return; }
     }
+
     let best = null, bu = 1.2;
     areas.forEach((a) => {
         a.items.forEach((it) => {
@@ -405,15 +414,16 @@ function botThink() {
         });
     });
     if (best) { const s = firstStep(r.par, i, idx(best[0], best[1])); if (s) { bot.state = "COLETAR"; bot.move = s; return; } }
+
     if (!mons.length) { bot.state = "FIM"; return; }
     if (stats.kills !== bot.lastKills) { bot.lastKills = stats.kills; bot.lastKill = gameTime; }
     let order = mons.map((m) => [Math.abs(m.tx - x) + Math.abs(m.ty - y), m]).sort((a, b) => a[0] - b[0]).slice(0, 3);
-    if (gameTime - bot.lastKill > 40) {  
+    if (gameTime - bot.lastKill > 40) {
         if (!bot.pick || !mons.includes(bot.pick) || gameTime - bot.pickT > 20) { bot.pick = rnd(mons); bot.pickT = gameTime; }
         order = [[0, bot.pick]];
     }
     let path = null;
-    for (const [, tgt] of order) { 
+    for (const [, tgt] of order) {
         path = astar(x, y, tgt.tx, tgt.ty, (cx, cy) => {
             const k = idx(cx, cy);
             if (cx === tgt.tx && cy === tgt.ty) return 1;
@@ -425,7 +435,7 @@ function botThink() {
     if (!path || !path.length) { bot.state = "AGUARDAR (sem rota)"; return; }
     bot.path = path;
     const nxt = path[0];
-    if (grid[idx(nxt[0], nxt[1])] === BLOCK) { 
+    if (grid[idx(nxt[0], nxt[1])] === BLOCK) {
         if (can && safeToBomb(x, y)) { bot.state = "ABRIR CAMINHO"; p.input.bomb = true; } else bot.state = can ? "AGUARDAR (sem fuga)" : "AGUARDAR (bombas)";
         return;
     }
@@ -436,11 +446,12 @@ function botUpdate(dt) {
     bot.timer -= dt; bot.stuck += dt;
     if (tile !== bot.lastTile) { bot.lastTile = tile; bot.timer = 0; bot.stuck = 0; }
     if (bot.timer <= 0) { bot.timer = 0.12; botThink(); }
-    if (bot.stuck > 4 && !bombs.length) { 
+    if (bot.stuck > 4 && !bombs.length) {
         const o = DIRS.map(([dx, dy]) => [p.tx + dx, p.ty + dy]).filter(([x, y]) => inB(x, y) && grid[idx(x, y)] === EMPTY && !bombMap[idx(x, y)]);
         if (o.length) bot.move = rnd(o);
         bot.timer = 0.5; bot.stuck = 0; bot.state = "DESTRAVAR";
     }
+
     const cx = (p.tx + 0.5) * T, cy = (p.ty + 0.5) * T;
     let ix = 0, iy = 0;
     const dx = bot.move ? bot.move[0] - p.tx : 0, dy = bot.move ? bot.move[1] - p.ty : 0;
@@ -456,7 +467,7 @@ function update(dt) {
     if (bot.on) botUpdate(dt);
     updatePlayer(dt); updateActive(); updateBombs(dt); applyFlames();
     areas.forEach((a) => {
-        if (!a.active) return; 
+        if (!a.active) return;
         [...a.monsters].forEach((m) => { if (m.stamp !== frame) { m.stamp = frame; moveWalker(m, MON[m.type].speed, dt, monsterBrain); } });
         [...a.npcs].forEach((n) => { if (n.stamp !== frame) { n.stamp = frame; moveWalker(n, 50, dt, npcBrain); } });
     });
@@ -550,7 +561,7 @@ function drawEntities() {
         if (d.hp > 1) { ctx.fillStyle = "#000"; ctx.fillRect(x - 12, y - 24, 24, 4); ctx.fillStyle = "#4caf50"; ctx.fillRect(x - 12, y - 24, 24 * m.hp / d.hp, 4); }
         if (ui.debug) { ctx.fillStyle = "#fff"; ctx.font = "9px Arial"; ctx.textAlign = "center"; ctx.fillText(m.state, x, y + 26); ctx.textAlign = "left"; }
     });
-    if (ui.debug && bot.on) { 
+    if (ui.debug && bot.on) {
         ctx.fillStyle = "rgba(0,229,255,0.8)";
         bot.path.forEach(([x, y]) => ctx.fillRect(x * T - camera.x + 16, y * T - camera.y + 16, 8, 8));
     }
@@ -573,34 +584,37 @@ function drawMinimap() {
         }
         miniDirty = false;
     }
-    const ox = canvas.width - mini.width - 12, oy = 12;
-    ctx.globalAlpha = 0.9; ctx.drawImage(mini, ox, oy); ctx.globalAlpha = 1;
-    areas.forEach((a) => { ctx.strokeStyle = a.active ? "#00e5ff" : "#415a77"; ctx.lineWidth = 1; ctx.strokeRect(ox + a.x / T * 3, oy + a.y / T * 3, AW * 3, AH * 3); });
-    ctx.fillStyle = "#f44336"; allMonsters().forEach((m) => ctx.fillRect(ox + m.tx * 3 - 1, oy + m.ty * 3 - 1, 4, 4));
-    ctx.fillStyle = "#42a5f5"; allNpcs().forEach((n) => ctx.fillRect(ox + n.tx * 3 - 1, oy + n.ty * 3 - 1, 4, 4));
-    ctx.fillStyle = "#fff"; ctx.fillRect(ox + player.tx * 3 - 2, oy + player.ty * 3 - 2, 6, 6);
-    ctx.strokeStyle = "#fff"; ctx.strokeRect(ox + camera.x / T * 3, oy + camera.y / T * 3, canvas.width / T * 3, canvas.height / T * 3);
+    const ms = canvas.width < 600 ? 0.6 : 1, k = 3 * ms, w = mini.width * ms, ox = canvas.width - w - 8, oy = 8;
+    ctx.globalAlpha = 0.9; ctx.drawImage(mini, ox, oy, w, mini.height * ms); ctx.globalAlpha = 1;
+    areas.forEach((a) => { ctx.strokeStyle = a.active ? "#00e5ff" : "#415a77"; ctx.lineWidth = 1; ctx.strokeRect(ox + a.x / T * k, oy + a.y / T * k, AW * k, AH * k); });
+    const dot = Math.max(3, 4 * ms);
+    ctx.fillStyle = "#f44336"; allMonsters().forEach((m) => ctx.fillRect(ox + m.tx * k, oy + m.ty * k, dot, dot));
+    ctx.fillStyle = "#42a5f5"; allNpcs().forEach((n) => ctx.fillRect(ox + n.tx * k, oy + n.ty * k, dot, dot));
+    ctx.fillStyle = "#fff"; ctx.fillRect(ox + player.tx * k - 1, oy + player.ty * k - 1, dot + 2, dot + 2);
+    ctx.strokeStyle = "#fff"; ctx.strokeRect(ox + camera.x / T * k, oy + camera.y / T * k, canvas.width / T * k, canvas.height / T * k);
 }
 function drawHUD() {
-    ctx.fillStyle = "rgba(13,27,42,0.85)"; ctx.fillRect(12, 12, 235, 128);
-    ctx.fillStyle = "#fff"; ctx.font = "bold 13px Arial";
-    ctx.fillText(`Saúde: ${Math.ceil(player.hp)} / ${CONFIG.MAX_HP}`, 22, 31);
-    ctx.fillStyle = "#415a77"; ctx.fillRect(22, 37, 200, 11);
-    ctx.fillStyle = player.hp > 30 ? "#4caf50" : "#f44336"; ctx.fillRect(22, 37, player.hp / CONFIG.MAX_HP * 200, 11);
-    ctx.fillStyle = "#ffeb3b"; ctx.font = "bold 13px Arial";
-    ctx.fillText(`Alcance da bomba: ${player.power}   Bombas: ${CONFIG.MAX_BOMBS - bombs.length}/${CONFIG.MAX_BOMBS}`, 22, 68);
-    ctx.fillStyle = "#fff"; ctx.fillText(`Monstros: ${allMonsters().length}   Pontos: ${score}`, 22, 87);
-    ctx.fillStyle = "#90e0ef"; ctx.font = "12px Arial";
-    ctx.fillText(`Áreas ativas: ${areas.filter((a) => a.active).length} / 4   Tempo: ${Math.floor(gameTime)}s`, 22, 106);
+    const nar = canvas.width < 600, pw = nar ? 172 : 235, fs = nar ? 11 : 13;
+    ctx.fillStyle = "rgba(13,27,42,0.85)"; ctx.fillRect(8, 8, pw, nar ? 112 : 128);
+    ctx.fillStyle = "#fff"; ctx.font = `bold ${fs}px Arial`;
+    ctx.fillText(`Saúde: ${Math.ceil(player.hp)} / ${CONFIG.MAX_HP}`, 16, 25);
+    ctx.fillStyle = "#415a77"; ctx.fillRect(16, 30, pw - 16, 9);
+    ctx.fillStyle = player.hp > 30 ? "#4caf50" : "#f44336"; ctx.fillRect(16, 30, player.hp / CONFIG.MAX_HP * (pw - 16), 9);
+    ctx.fillStyle = "#ffeb3b";
+    ctx.fillText(nar ? `Alcance: ${player.power}  Bombas: ${CONFIG.MAX_BOMBS - bombs.length}/${CONFIG.MAX_BOMBS}` : `Alcance da bomba: ${player.power}   Bombas: ${CONFIG.MAX_BOMBS - bombs.length}/${CONFIG.MAX_BOMBS}`, 16, 57);
+    ctx.fillStyle = "#fff"; ctx.fillText(`Monstros: ${allMonsters().length}  Pontos: ${score}`, 16, nar ? 73 : 76);
+    ctx.fillStyle = "#90e0ef"; ctx.font = `${fs - 1}px Arial`;
+    ctx.fillText(nar ? `Áreas: ${areas.filter((a) => a.active).length}/4  Tempo: ${Math.floor(gameTime)}s` : `Áreas ativas: ${areas.filter((a) => a.active).length} / 4   Tempo: ${Math.floor(gameTime)}s`, 16, nar ? 90 : 95);
     ctx.fillStyle = bot.on ? "#00e5ff" : "#aaa";
-    ctx.fillText(bot.on ? `Modo: IA — ${bot.state}` : "Modo: Humano", 22, 126);
+    ctx.fillText(bot.on ? `IA: ${bot.state}` : "Modo: Humano", 16, nar ? 106 : 115);
     if (state !== "playing") {
         ctx.fillStyle = "rgba(13,27,42,0.9)"; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.textAlign = "center";
-        ctx.fillStyle = state === "won" ? "#4caf50" : "#f44336"; ctx.font = "bold 42px Arial";
-        ctx.fillText(state === "won" ? "VOCÊ VENCEU!" : "VOCÊ MORREU!", canvas.width / 2, canvas.height / 2 - 20);
-        ctx.fillStyle = "#fff"; ctx.font = "20px Arial";
-        ctx.fillText(`Pontos: ${score} · Monstros: ${stats.kills} · Blocos: ${stats.blocks} · Tempo: ${Math.floor(gameTime)}s`, canvas.width / 2, canvas.height / 2 + 20);
-        ctx.fillText("Clique para reiniciar", canvas.width / 2, canvas.height / 2 + 55); ctx.textAlign = "left";
+        const cx = canvas.width / 2, cy = canvas.height / 2;
+        ctx.fillStyle = state === "won" ? "#4caf50" : "#f44336"; ctx.font = `bold ${nar ? 30 : 42}px Arial`;
+        ctx.fillText(state === "won" ? "VOCÊ VENCEU!" : "VOCÊ MORREU!", cx, cy - 20);
+        ctx.fillStyle = "#fff"; ctx.font = `${nar ? 14 : 20}px Arial`;
+        ctx.fillText(`Pontos: ${score} · Monstros: ${stats.kills} · Tempo: ${Math.floor(gameTime)}s`, cx, cy + 20);
+        ctx.fillText(isTouch ? "Toque para reiniciar" : "Clique para reiniciar", cx, cy + 50); ctx.textAlign = "left";
     }
 }
 
@@ -626,6 +640,30 @@ document.getElementById("btnDebug").onclick = toggleDebug;
 document.getElementById("btnSpeed").onclick = cycleSpeed;
 document.getElementById("btnRestart").onclick = restart;
 
+function resize() {
+    const w = Math.min(800, window.innerWidth - 16);
+    const h = w >= 780 ? 600 : Math.max(260, Math.min(600, window.innerHeight - (isTouch ? 380 : 220)));
+    canvas.width = Math.round(w); canvas.height = Math.round(h);
+    if (player) updateCamera();
+}
+window.addEventListener("resize", resize);
+window.addEventListener("orientationchange", () => setTimeout(resize, 200));
+
+const pressed = { up: false, down: false, left: false, right: false };
+function syncTouch() { touch.ix = (pressed.right ? 1 : 0) - (pressed.left ? 1 : 0); touch.iy = (pressed.down ? 1 : 0) - (pressed.up ? 1 : 0); }
+document.querySelectorAll("#dpad .dir").forEach((btn) => {
+    const d = btn.dataset.dir, set = (v) => { pressed[d] = v; btn.classList.toggle("active", v); syncTouch(); };
+    btn.addEventListener("pointerdown", (e) => { e.preventDefault(); set(true); });
+    ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => btn.addEventListener(ev, () => set(false)));
+    btn.addEventListener("contextmenu", (e) => e.preventDefault());
+});
+const bombBtn = document.getElementById("btnBomb");
+bombBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); if (!bot.on && state === "playing") player.input.bomb = true; });
+bombBtn.addEventListener("contextmenu", (e) => e.preventDefault());
+function showTouchControls() { document.getElementById("touch-controls").classList.toggle("show", isTouch || window.innerWidth < 700); }
+window.addEventListener("resize", showTouchControls); showTouchControls();
+document.addEventListener("touchmove", (e) => { if (e.target.closest("#touch-controls, #gameCanvas")) e.preventDefault(); }, { passive: false });
+
 let last = performance.now();
 function gameLoop(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
@@ -634,4 +672,4 @@ function gameLoop(now) {
     drawTiles(); drawEntities(); drawPlayer(); drawMinimap(); drawHUD();
     requestAnimationFrame(gameLoop);
 }
-newGame(); syncButtons(); requestAnimationFrame(gameLoop);
+newGame(); resize(); syncButtons(); requestAnimationFrame(gameLoop);

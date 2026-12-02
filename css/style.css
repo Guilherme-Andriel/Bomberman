@@ -58,3 +58,34 @@ canvas {
 #controls button:hover { background:#00b4d8; color:#0d1b2a; }
 #controls button.on { background:#00b4d8; color:#0d1b2a; font-weight:bold; }
 #legend { max-width:800px; margin-top:12px; font-size:13px; color:#aaa; text-align:center; line-height:1.5; }
+
+html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+body { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+main { display: flex; flex-direction: column; align-items: center; max-width: 100%; }
+#game-container { max-width: 100%; }
+.touch-hint { display: none; }
+#touch-controls { display: none; width: 100%; max-width: 800px; justify-content: space-between; align-items: center; padding: 14px 18px 0; touch-action: none; }
+#touch-controls.show { display: flex; }
+#dpad { display: grid; grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(3, 56px); gap: 4px; touch-action: none; }
+#dpad .dir { width: 56px; height: 56px; border-radius: 12px; border: 2px solid #00b4d8; background: rgba(0,180,216,0.2); color: #fff; font-size: 24px; padding: 0; touch-action: none; cursor: pointer; }
+#dpad .dir.active { background: #00b4d8; color: #0d1b2a; }
+#dpad .up { grid-column: 2; grid-row: 1; }
+#dpad .left { grid-column: 1; grid-row: 2; }
+#dpad .right { grid-column: 3; grid-row: 2; }
+#dpad .down { grid-column: 2; grid-row: 3; }
+#btnBomb { width: 96px; height: 96px; border-radius: 50%; border: 3px solid #fff; background: #e53935; font-size: 40px; touch-action: none; cursor: pointer; }
+#btnBomb:active { background: #b71c1c; transform: scale(0.95); }
+@media (pointer: coarse) { .kbd-hint { display: none; } .touch-hint { display: block; } }
+@media (max-width: 600px) {
+    header { padding: 8px; }
+    header h1 { font-size: 18px; margin-bottom: 4px; }
+    header p { font-size: 12px; }
+    main { padding: 8px; }
+    #game-container { border-width: 2px; }
+    #controls button { padding: 7px 10px; font-size: 12px; }
+    #legend { font-size: 11px; }
+}
+@media (max-height: 450px) and (orientation: landscape) {
+    header { display: none; }
+    #legend { display: none; }
+}

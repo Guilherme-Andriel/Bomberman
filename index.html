@@ -2,18 +2,28 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Bomberman - Representação do Mundo</title>
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
     <header>
         <h1>Bomberman — Representação do Mundo</h1>
-        <p>W A S D / setas: mover · Espaço: bomba · I: IA joga · G: depuração · R: reiniciar</p>
+        <p class="kbd-hint">W A S D / setas: mover · Espaço: bomba · I: IA joga · G: depuração · R: reiniciar</p>
+        <p class="touch-hint">Setas: mover · Botão vermelho: bomba · Toque na tela para reiniciar</p>
     </header>
     <main>
         <div id="game-container">
             <canvas id="gameCanvas" width="800" height="600"></canvas>
+        </div>
+        <div id="touch-controls">
+            <div id="dpad">
+                <button class="dir up" data-dir="up" aria-label="Cima">▲</button>
+                <button class="dir left" data-dir="left" aria-label="Esquerda">◀</button>
+                <button class="dir right" data-dir="right" aria-label="Direita">▶</button>
+                <button class="dir down" data-dir="down" aria-label="Baixo">▼</button>
+            </div>
+            <button id="btnBomb" aria-label="Soltar bomba">💣</button>
         </div>
         <div id="controls">
             <button id="btnBot">IA joga (I)</button>
