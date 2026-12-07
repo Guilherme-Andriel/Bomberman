@@ -1,42 +1,32 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Bomberman - Representação do Mundo</title>
-    <link rel="stylesheet" href="css/style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bomberman IA</title>
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-    <header>
-        <h1>Bomberman — Representação do Mundo</h1>
-        <p class="kbd-hint">W A S D / setas: mover · Espaço: bomba · I: IA joga · G: depuração · R: reiniciar</p>
-        <p class="touch-hint">Setas: mover · Botão vermelho: bomba · Toque na tela para reiniciar</p>
-    </header>
-    <main>
-        <div id="game-container">
-            <canvas id="gameCanvas" width="800" height="600"></canvas>
-        </div>
-        <div id="touch-controls">
-            <div id="dpad">
-                <button class="dir up" data-dir="up" aria-label="Cima">▲</button>
-                <button class="dir left" data-dir="left" aria-label="Esquerda">◀</button>
-                <button class="dir right" data-dir="right" aria-label="Direita">▶</button>
-                <button class="dir down" data-dir="down" aria-label="Baixo">▼</button>
-            </div>
-            <button id="btnBomb" aria-label="Soltar bomba">💣</button>
-        </div>
-        <div id="controls">
-            <button id="btnBot">IA joga (I)</button>
-            <button id="btnDebug">Depuração (G)</button>
-            <button id="btnSpeed">Velocidade: 1x</button>
-            <button id="btnRestart">Reiniciar (R)</button>
-        </div>
-        <div id="legend">
-            Monstros: <b style="color:#66bb6a">gosma</b> (patrulha), <b style="color:#e53935">caçador</b> (A* + foge de bombas),
-            <b style="color:#ab47bc">fantasma</b> (A*, atravessa blocos). NPCs azuis dão presentes se você os encontrar — não os exploda!<br>
-            Itens: coração (+vida) e chama (+alcance das bombas). Elimine todos os monstros para vencer.
-        </div>
-    </main>
-    <script src="js/main.js"></script>
+  <main class="app">
+    <header><h1>Bomberman <span>IA</span></h1><p>Sobreviva, explore as áreas e elimine todos os monstros.</p></header>
+    <section class="toolbar">
+      <button id="btnBot">IA: desligada (I)</button>
+      <button id="btnDebug">Debug (G)</button>
+      <button id="btnSpeed">Velocidade: 1x</button>
+      <button id="btnRestart">Reiniciar (R)</button>
+    </section>
+    <canvas id="gameCanvas" aria-label="Jogo Bomberman"></canvas>
+    <section id="touch-controls">
+      <div id="dpad">
+        <button class="dir up" data-dir="up">▲</button>
+        <button class="dir left" data-dir="left">◀</button>
+        <button class="dir down" data-dir="down">▼</button>
+        <button class="dir right" data-dir="right">▶</button>
+      </div>
+      <button id="btnBomb">BOMBA</button>
+    </section>
+    <footer>Movimento: WASD / setas · Bomba: Espaço · IA: I · Debug: G</footer>
+  </main>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>
